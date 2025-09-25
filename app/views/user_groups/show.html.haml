@@ -1,0 +1,77 @@
+- content_for :title, @user_group.name
+
+.group-details-container
+  .section-header
+    %h2= @user_group.name
+    .section-actions
+      = link_to "← Back to Groups", user_groups_path, class: "btn-secondary"
+      = link_to "Edit Group", edit_user_group_path(@user_group), class: "btn-primary"
+
+  .group-info-grid
+    .info-card
+      %h3 Group Information
+      .info-details
+        %p
+          %strong Name:
+          = @user_group.name
+        - if @user_group.description.present?
+          %p
+            %strong Description:
+            = @user_group.description
+        %p
+          %strong Default Frequency:
+          = @user_group.default_frequency.humanize
+        %p
+          %strong Created:
+          = @user_group.created_at.strftime("%B %d, %Y")
+        %p
+          %strong Total Members:
+          = @user_group.users.count
+        %p
+          %strong Contribution Plans:
+          = @user_group.contribution_plans.count
+
+    .info-card
+      %h3= "Members (#{@user_group.users.count})"
+      - if @user_group.users.any?
+        .members-list
+          - @user_group.users.each do |user|
+            .member-item
+              .member-info
+                %span.member-name= link_to user.name, user_path(user)
+                %span.member-email= user.email
+                %span.member-role{class: user.role}= user.role.humanize
+              .member-stats
+                %span.contribution-count= pluralize(user.contribution_plans.where(group: @user_group).count, 'plan')
+      - else
+        %p.empty-state No members in this group yet.
+        %p Members can be assigned to this group when creating or editing users.
+
+    .info-card
+      %h3 Contribution Plans
+      - if @user_group.contribution_plans.any?
+        .contribution-list
+          - @user_group.contribution_plans.includes(:user).each do |plan|
+            .contribution-item
+              %span.contribution-user= plan.user.name
+              %span.contribution-amount= "₹#{number_with_delimiter(plan.amount)}"
+              %span.contribution-frequency= plan.frequency.humanize
+        .contribution-summary
+          %p
+            %strong Total Monthly Equivalent:
+            = "₹#{number_with_delimiter(@user_group.contribution_plans.sum { |p| case p.frequency; when 'weekly' then p.amount * 4.33; when 'monthly' then p.amount; when 'quarterly' then p.amount / 3; when 'yearly' then p.amount / 12; else p.amount; end })}"
+      - else
+        %p.empty-state No contribution plans for this group yet.
+
+    .info-card
+      %h3 Recent Activity
+      - recent_transactions = InwardTransaction.joins(:user).where(users: { group_id: @user_group.id }).order(transaction_date: :desc).limit(5)
+      - if recent_transactions.any?
+        .activity-list
+          - recent_transactions.each do |transaction|
+            .activity-item
+              %span.activity-user= transaction.user.name
+              %span.activity-amount= "+₹#{number_with_delimiter(transaction.amount)}"
+              %span.activity-date= transaction.transaction_date.strftime("%d %b")
+      - else
+        %p.empty-state No recent transactions from group members.

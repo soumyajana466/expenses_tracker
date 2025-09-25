@@ -1,0 +1,23 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  user: one
+  contribution_plan: one
+  transaction_date: 2025-09-19
+  amount: 9.99
+  verified_amount: 9.99
+  reason: MyText
+  transaction_ref: MyString
+  payment_mode: 1
+  status: 1
+
+two:
+  user: two
+  contribution_plan: two
+  transaction_date: 2025-09-19
+  amount: 9.99
+  verified_amount: 9.99
+  reason: MyText
+  transaction_ref: MyString
+  payment_mode: 1
+  status: 1

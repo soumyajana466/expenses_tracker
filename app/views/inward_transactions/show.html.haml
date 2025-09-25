@@ -1,0 +1,67 @@
+- content_for :title, "Inward Transaction Details"
+
+.transaction-details-container
+  .section-header
+    %h2 Transaction Details
+    .section-actions
+      = link_to "← Back to Transactions", inward_transactions_path, class: "btn-secondary"
+      = link_to "Edit Transaction", edit_inward_transaction_path(@transaction), class: "btn-primary"
+
+  .transaction-info-grid
+    .info-card
+      %h3 Transaction Information
+      .info-details
+        %p
+          %strong User:
+          = link_to @transaction.user.name, user_path(@transaction.user)
+        %p
+          %strong Amount:
+          = "₹#{number_with_delimiter(@transaction.amount)}"
+        - if @transaction.verified_amount.present?
+          %p
+            %strong Verified Amount:
+            = "₹#{number_with_delimiter(@transaction.verified_amount)}"
+        %p
+          %strong Transaction Date:
+          = @transaction.transaction_date.strftime("%B %d, %Y")
+        %p
+          %strong Status:
+          %span.status{class: @transaction.status}= @transaction.status.humanize
+        - if @transaction.payment_mode.present?
+          %p
+            %strong Payment Mode:
+            = @transaction.payment_mode.humanize
+        - if @transaction.transaction_ref.present?
+          %p
+            %strong Reference:
+            = @transaction.transaction_ref
+        %p
+          %strong Created:
+          = @transaction.created_at.strftime("%B %d, %Y at %I:%M %p")
+
+    - if @transaction.contribution_plan.present?
+      .info-card
+        %h3 Associated Contribution Plan
+        .info-details
+          %p
+            %strong Plan Amount:
+            = "₹#{number_with_delimiter(@transaction.contribution_plan.amount)}"
+          %p
+            %strong Frequency:
+            = @transaction.contribution_plan.frequency.humanize
+          - if @transaction.contribution_plan.group.present?
+            %p
+              %strong Group:
+              = link_to @transaction.contribution_plan.group.name, user_group_path(@transaction.contribution_plan.group)
+
+    - if @transaction.reason.present?
+      .info-card
+        %h3 Notes
+        .info-details
+          %p= @transaction.reason
+
+    .info-card
+      %h3 Actions
+      .action-buttons
+        = link_to "Edit Transaction", edit_inward_transaction_path(@transaction), class: "btn-primary"
+        = link_to "Delete Transaction", inward_transaction_path(@transaction), method: :delete, confirm: "Are you sure you want to delete this transaction?", class: "btn-danger"

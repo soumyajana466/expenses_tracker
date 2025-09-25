@@ -1,0 +1,54 @@
+- content_for :title, "Edit Outward Transaction"
+
+.form-container
+  .form-header
+    %h2 Edit Outward Transaction
+    = link_to "← Back to Transactions", outward_transactions_path, class: "btn-secondary"
+
+  = form_with model: @transaction, local: true, class: "transaction-form" do |f|
+    - if @transaction.errors.any?
+      .error-messages
+        %h4= pluralize(@transaction.errors.count, "error") + " prohibited this transaction from being saved:"
+        %ul
+          - @transaction.errors.full_messages.each do |message|
+            %li= message
+
+    .form-group
+      = f.label :requested_by_id, "Requested By"
+      = f.select :requested_by_id, options_from_collection_for_select(@users, :id, :name, @transaction.requested_by_id), { prompt: "Select User" }, { required: true }
+
+    .form-group
+      = f.label :expense_id, "Associated Expense"
+      = f.select :expense_id, options_from_collection_for_select(@expenses, :id, ->(expense) { "#{truncate(expense.description, length: 40)} - ₹#{number_with_delimiter(expense.total_amount)}" }, @transaction.expense_id), { prompt: "Select Expense (Optional)" }, {}
+
+    .form-group
+      = f.label :transaction_date, "Transaction Date"
+      = f.date_field :transaction_date, required: true
+
+    .form-group
+      = f.label :amount, "Amount (₹)"
+      = f.number_field :amount, step: 0.01, required: true
+
+    .form-group
+      = f.label :payment_mode, "Payment Mode"
+      = f.select :payment_mode, [['Cash', 'cash'], ['Bank Transfer', 'bank_transfer'], ['UPI', 'upi'], ['Cheque', 'cheque'], ['Other', 'other']], { selected: @transaction.payment_mode }, {}
+
+    .form-group
+      = f.label :transaction_ref, "Transaction Reference"
+      = f.text_field :transaction_ref
+
+    .form-group
+      = f.label :reason
+      = f.text_area :reason, rows: 3
+
+    .form-group
+      = f.label :approved_by_id, "Approved By"
+      = f.select :approved_by_id, options_from_collection_for_select(@users, :id, :name, @transaction.approved_by_id), { prompt: "Select Approver (Optional)" }, {}
+
+    .form-group
+      = f.label :status
+      = f.select :status, [['Pending', 'pending'], ['Approved', 'approved'], ['Rejected', 'rejected'], ['Completed', 'completed']], { selected: @transaction.status }, { required: true }
+
+    .form-actions
+      = link_to "Cancel", outward_transactions_path, class: "btn-secondary"
+      = f.submit "Update Transaction", class: "btn-primary"

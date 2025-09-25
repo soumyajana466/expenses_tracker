@@ -1,0 +1,82 @@
+- content_for :title, "Inward Transactions"
+
+.transactions-section
+  .section-header
+    %h2 Inward Transactions
+    .section-actions
+      = link_to "Add Transaction", new_inward_transaction_path, class: "btn-primary"
+  
+  -# Charts Section
+  .charts-section{style: "margin-bottom: 2rem;"}
+    .charts-grid{style: "display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem; margin-bottom: 2rem;"}
+      .chart-container{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+        %h3{style: "margin-bottom: 1rem; color: #333;"} Monthly Inward Transactions
+        %div{style: "height: 300px;", data: { controller: "charts", charts_type_value: "line", charts_data_value: { labels: @monthly_data.map { |d| d[:month] }, datasets: [{ label: "Amount (₹)", data: @monthly_data.map { |d| d[:amount] }, borderColor: "rgb(75, 192, 192)", backgroundColor: "rgba(75, 192, 192, 0.2)", tension: 0.1 }, { label: "Count", data: @monthly_data.map { |d| d[:count] }, borderColor: "rgb(255, 99, 132)", backgroundColor: "rgba(255, 99, 132, 0.2)", yAxisID: "y1" }] }.to_json, charts_options_value: { responsive: true, scales: { y: { type: "linear", display: true, position: "left" }, y1: { type: "linear", display: true, position: "right", grid: { drawOnChartArea: false } } } }.to_json }}
+          %canvas{data: { charts_target: "canvas" }}
+      
+      .chart-container{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+        %h3{style: "margin-bottom: 1rem; color: #333;"} Top Contributors
+        %div{style: "height: 300px;", data: { controller: "charts", charts_type_value: "doughnut", charts_data_value: { labels: @user_contribution_data.map { |name, _| name }, datasets: [{ data: @user_contribution_data.map { |_, amount| amount }, backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF", "#FF9F40", "#FF6384", "#C9CBCF", "#4BC0C0", "#FF6384"] }] }.to_json, charts_options_value: { plugins: { legend: { position: "right" } } }.to_json }}
+          %canvas{data: { charts_target: "canvas" }}
+    
+    .charts-grid{style: "display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;"}
+      .chart-container{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+        %h3{style: "margin-bottom: 1rem; color: #333;"} Payment Methods
+        %div{style: "height: 250px;", data: { controller: "charts", charts_type_value: "pie", charts_data_value: { labels: @payment_mode_data.keys.map(&:humanize), datasets: [{ data: @payment_mode_data.values, backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"] }] }.to_json }}
+          %canvas{data: { charts_target: "canvas" }}
+      
+      .stats-summary{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+        %h3{style: "margin-bottom: 1rem; color: #333;"} Summary Statistics
+        .stats-grid{style: "display: grid; gap: 1rem;"}
+          .stat-item{style: "display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #eee;"}
+            %span{style: "font-weight: 500;"} Total Transactions:
+            %span{style: "color: #007bff;"} #{@inward_transactions.count}
+          .stat-item{style: "display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #eee;"}
+            %span{style: "font-weight: 500;"} Total Amount:
+            %span{style: "color: #28a745;"} ₹#{number_with_delimiter(@inward_transactions.sum(:amount))}
+          .stat-item{style: "display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #eee;"}
+            %span{style: "font-weight: 500;"} Average Transaction:
+            %span{style: "color: #17a2b8;"} ₹#{number_with_delimiter(@inward_transactions.count > 0 ? (@inward_transactions.sum(:amount) / @inward_transactions.count).round(2) : 0)}
+          .stat-item{style: "display: flex; justify-content: space-between; padding: 0.5rem 0;"}
+            %span{style: "font-weight: 500;"} This Month:
+            %span{style: "color: #6f42c1;"} ₹#{number_with_delimiter(InwardTransaction.where(transaction_date: Date.current.beginning_of_month..Date.current.end_of_month).sum(:amount))}
+  
+  .transactions-grid
+    - @inward_transactions.each do |transaction|
+      .transaction-card
+        .transaction-header
+          .transaction-user= transaction.user.name
+          .transaction-amount= "₹#{number_with_delimiter(transaction.amount)}"
+        .transaction-details
+          %p
+            %strong Date:
+            = transaction.transaction_date.strftime("%d %B %Y")
+          - if transaction.contribution_plan.present?
+            %p
+              %strong Plan:
+              = "#{transaction.contribution_plan.frequency.humanize} - ₹#{number_with_delimiter(transaction.contribution_plan.amount)}"
+          %p
+            %strong Status:
+            %span.status{class: transaction.status}= transaction.status.humanize
+          - if transaction.reason.present?
+            %p
+              %strong Reason:
+              = transaction.reason
+          - if transaction.transaction_ref.present?
+            %p
+              %strong Reference:
+              = transaction.transaction_ref
+          - if transaction.payment_mode.present?
+            %p
+              %strong Payment Mode:
+              = transaction.payment_mode.humanize
+        .transaction-actions
+          = link_to "View", inward_transaction_path(transaction), class: "action-btn view"
+          = link_to "Edit", edit_inward_transaction_path(transaction), class: "action-btn edit"
+          = link_to "Delete", inward_transaction_path(transaction), method: :delete, confirm: "Are you sure?", class: "action-btn delete"
+  
+  - if @inward_transactions.empty?
+    .empty-state
+      %h3 No inward transactions found
+      %p Get started by adding your first transaction.
+      = link_to "Add Transaction", new_inward_transaction_path, class: "btn-primary"

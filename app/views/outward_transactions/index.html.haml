@@ -1,0 +1,51 @@
+- content_for :title, "Outward Transactions"
+
+.transactions-section
+  .section-header
+    %h2 Outward Transactions
+    .section-actions
+      = link_to "Add Transaction", new_outward_transaction_path, class: "btn-primary"
+  
+  .transactions-grid
+    - @outward_transactions.each do |transaction|
+      .transaction-card
+        .transaction-header
+          .transaction-user= "Requested by: #{transaction.requested_by&.name || 'Unknown'}"
+          .transaction-amount= "₹#{number_with_delimiter(transaction.amount)}"
+        .transaction-details
+          %p
+            %strong Date:
+            = transaction.transaction_date.strftime("%d %B %Y")
+          - if transaction.expense.present?
+            %p
+              %strong Expense:
+              = truncate(transaction.expense.description, length: 50)
+          %p
+            %strong Status:
+            %span.status{class: transaction.status}= transaction.status.humanize
+          - if transaction.approved_by.present?
+            %p
+              %strong Approved by:
+              = transaction.approved_by.name
+          - if transaction.reason.present?
+            %p
+              %strong Reason:
+              = truncate(transaction.reason, length: 50)
+          - if transaction.transaction_ref.present?
+            %p
+              %strong Reference:
+              = transaction.transaction_ref
+          - if transaction.payment_mode.present?
+            %p
+              %strong Payment Mode:
+              = transaction.payment_mode.humanize
+        .transaction-actions
+          = link_to "View", outward_transaction_path(transaction), class: "action-btn view"
+          = link_to "Edit", edit_outward_transaction_path(transaction), class: "action-btn edit"
+          = link_to "Delete", outward_transaction_path(transaction), method: :delete, confirm: "Are you sure?", class: "action-btn delete"
+  
+  - if @outward_transactions.empty?
+    .empty-state
+      %h3 No outward transactions found
+      %p Get started by adding your first transaction.
+      = link_to "Add Transaction", new_outward_transaction_path, class: "btn-primary"

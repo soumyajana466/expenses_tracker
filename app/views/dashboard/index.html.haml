@@ -1,0 +1,346 @@
+- content_for :title, "Fund Management Dashboard"
+
+.dashboard
+  %header.dashboard-header
+    %h1 Fund Management System
+    %nav.main-nav
+      = link_to "Overview", "#overview", class: "nav-btn active", onclick: "showSection('overview'); return false;"
+      = link_to "Users", users_path, class: "nav-btn"
+      = link_to "Groups", user_groups_path, class: "nav-btn"
+      = link_to "Transactions", "#transactions", class: "nav-btn", onclick: "showSection('transactions'); return false;"
+      = link_to "Expenses", expenses_path, class: "nav-btn"
+
+  %main.dashboard-content
+    -# Overview Section
+    %section#overview.section.active
+      %h2 System Overview
+      .stats-grid
+        .stat-card
+          %h3 Total Users
+          %span.stat-number= @users&.count || 0
+        .stat-card
+          %h3 Active Groups
+          %span.stat-number= @groups&.count || 0
+        .stat-card
+          %h3 Total Fund
+          %span.stat-number= "₹#{number_with_delimiter(@total_fund || 0)}"
+        .stat-card
+          %h3 Pending Expenses
+          %span.stat-number= @expenses&.where(status: 'pending')&.count || 0
+      
+      .charts-grid
+        .chart-card{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+          %h3{style: "margin-bottom: 1rem; color: #333;"} Users by Role
+          %div{style: "height: 200px;"}
+            %canvas#userRolesChart
+            
+        .chart-card{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+          %h3{style: "margin-bottom: 1rem; color: #333;"} Monthly Transactions  
+          %div{style: "height: 200px;"}
+            %canvas#monthlyTransactionsChart
+      
+      .charts-grid{style: "display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 2rem;"}
+        .chart-card{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+          %h3{style: "margin-bottom: 1rem; color: #333;"} Transaction Status
+          %div{style: "height: 200px;"}
+            %canvas#transactionStatusChart
+            
+        .chart-card{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+          %h3{style: "margin-bottom: 1rem; color: #333;"} Recent Transactions
+          .recent-transactions
+            - if @inward_transactions&.present?
+              - @inward_transactions.order(transaction_date: :desc).limit(5).each do |transaction|
+                .transaction-item{style: "display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid #eee;"}
+                  %span.transaction-user{style: "font-weight: 500;"}= transaction.user&.name || 'Unknown'
+                  %span.transaction-amount{style: "color: #28a745; font-weight: 600;"}= "+₹#{number_with_delimiter(transaction.amount || 0)}"
+                  %span.transaction-date{style: "color: #6c757d; font-size: 0.875rem;"}= transaction.transaction_date&.strftime("%d %b") || 'N/A'
+            - else
+              %p{style: "text-align: center; color: #6c757d; font-style: italic;"} No transactions yet
+              
+      -# Data Summary as fallback
+      .charts-grid{style: "display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 2rem;"}
+        .chart-card{style: "background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+          %h3{style: "margin-bottom: 1rem; color: #333;"} Data Summary
+          .data-summary
+            %p
+              %strong Total Users:
+              = @users&.count || 0
+            %p 
+              %strong User Roles:
+              - if @user_roles_data && @user_roles_data.any?
+                - @user_roles_data.each do |role, count|
+                  %br
+                  = "#{role.to_s.humanize}: #{count}"
+              - else
+                %br
+                = "No user data available"
+            - if @transaction_status_data && @transaction_status_data.any? && !@transaction_status_data.key?('No Transactions')
+              %p
+                %strong Transaction Status:
+                - @transaction_status_data.each do |status, count|
+                  %br
+                  = "#{status.to_s.humanize}: #{count}"
+
+    -# Transactions Section
+    %section#transactions.section{style: "display: none;"}
+      .section-header
+        %h2 Transaction Management
+        .section-actions
+          = link_to "Add Inward Transaction", new_inward_transaction_path, class: "btn-primary"
+          = link_to "Add Outward Transaction", new_outward_transaction_path, class: "btn-secondary"
+      
+      .transaction-tabs
+        %button.tab-btn.active{onclick: "showTransactionTab('inward')"} Inward Transactions
+        %button.tab-btn{onclick: "showTransactionTab('outward')"} Outward Transactions
+
+      .transactions-container
+        #inward-transactions.transaction-tab.active
+          %h3 Inward Transactions
+          .transactions-grid
+            - if @inward_transactions&.any?
+              - @inward_transactions.order(transaction_date: :desc).each do |transaction|
+                .transaction-card
+                  .transaction-header
+                    .transaction-user= transaction.user&.name || 'Unknown'
+                    .transaction-amount= "₹#{number_with_delimiter(transaction.amount || 0)}"
+                  .transaction-details
+                    %p
+                      %strong Date:
+                      = transaction.transaction_date&.strftime("%d %B %Y") || 'N/A'
+                    - if transaction.reason.present?
+                      %p
+                        %strong Reason:
+                        = transaction.reason
+                  .transaction-actions
+                    = link_to "Edit", edit_inward_transaction_path(transaction), class: "action-btn edit"
+                    = link_to "Delete", inward_transaction_path(transaction), method: :delete, confirm: "Are you sure?", class: "action-btn delete"
+            - else
+              %p{style: "text-align: center; color: #6c757d; font-style: italic;"} No inward transactions yet
+        
+        #outward-transactions.transaction-tab{style: "display: none;"}
+          %h3 Outward Transactions
+          .transactions-grid
+            - if @outward_transactions&.any?
+              - @outward_transactions.order(transaction_date: :desc).each do |transaction|
+                .transaction-card
+                  .transaction-header
+                    .transaction-user= transaction.requested_by&.name || 'Unknown'
+                    .transaction-amount= "₹#{number_with_delimiter(transaction.amount || 0)}"
+                  .transaction-details
+                    %p
+                      %strong Date:
+                      = transaction.transaction_date&.strftime("%d %B %Y") || 'N/A'
+                    %p
+                      %strong Status:
+                      %span.status{class: transaction.status}= transaction.status&.humanize || 'Unknown'
+                    - if transaction.reason.present?
+                      %p
+                        %strong Reason:
+                        = transaction.reason
+                    - if transaction.approved_by.present?
+                      %p
+                        %strong Approved by:
+                        = transaction.approved_by&.name || 'Unknown'
+                  .transaction-actions
+                    = link_to "Edit", edit_outward_transaction_path(transaction), class: "action-btn edit"
+                    = link_to "Delete", outward_transaction_path(transaction), method: :delete, confirm: "Are you sure?", class: "action-btn delete"
+            - else
+              %p{style: "text-align: center; color: #6c757d; font-style: italic;"} No outward transactions yet
+
+-# Hidden data containers for JavaScript
+#chart-data{data: {user_roles: (@user_roles_data || {}).to_json, monthly_transactions: (@monthly_transactions || []).to_json, transaction_status: (@transaction_status_data || {}).to_json}, style: "display: none;"}
+
+:javascript
+  document.addEventListener('DOMContentLoaded', function() {
+    console.log('Dashboard loaded');
+    initializeCharts();
+  });
+  
+  document.addEventListener('turbo:load', function() {
+    initializeCharts();
+  });
+  
+  function initializeCharts() {
+    console.log('Initializing charts...');
+    
+    if (typeof Chart === 'undefined') {
+      console.log('Chart.js not loaded, retrying...');
+      setTimeout(initializeCharts, 500);
+      return;
+    }
+    
+    console.log('Creating charts...');
+    createUserRolesChart();
+    createMonthlyTransactionsChart();
+    createTransactionStatusChart();
+  }
+  
+  function createUserRolesChart() {
+    try {
+      var canvas = document.getElementById('userRolesChart');
+      if (!canvas) return;
+      
+      var chartDataEl = document.getElementById('chart-data');
+      var userRolesData = JSON.parse(chartDataEl.dataset.userRoles);
+      if (Object.keys(userRolesData).length === 0) return;
+      
+      var labels = Object.keys(userRolesData).map(function(key) {
+        return key.replace(/_/g, ' ').replace(/\b\w/g, function(l) { return l.toUpperCase(); });
+      });
+      var values = Object.values(userRolesData);
+      
+      new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF", "#FF9F40"]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    } catch (e) {
+      console.error('Error creating user roles chart:', e);
+    }
+  }
+  
+  function createMonthlyTransactionsChart() {
+    try {
+      var canvas = document.getElementById('monthlyTransactionsChart');
+      if (!canvas) return;
+      
+      var chartDataEl = document.getElementById('chart-data');
+      var monthlyData = JSON.parse(chartDataEl.dataset.monthlyTransactions);
+      if (monthlyData.length === 0) return;
+      
+      var labels = monthlyData.map(function(d) { return d.month; });
+      var inwardData = monthlyData.map(function(d) { return d.inward || 0; });
+      var outwardData = monthlyData.map(function(d) { return d.outward || 0; });
+      
+      new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Inward (₹)',
+              data: inwardData,
+              backgroundColor: 'rgba(75, 192, 192, 0.6)',
+              borderColor: 'rgba(75, 192, 192, 1)',
+              borderWidth: 1
+            },
+            {
+              label: 'Outward (₹)',
+              data: outwardData,
+              backgroundColor: 'rgba(255, 99, 132, 0.6)',
+              borderColor: 'rgba(255, 99, 132, 1)',
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top'
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    } catch (e) {
+      console.error('Error creating monthly transactions chart:', e);
+    }
+  }
+  
+  function createTransactionStatusChart() {
+    try {
+      var canvas = document.getElementById('transactionStatusChart');
+      if (!canvas) return;
+      
+      var chartDataEl = document.getElementById('chart-data');
+      var statusData = JSON.parse(chartDataEl.dataset.transactionStatus);
+      if (Object.keys(statusData).length === 0) return;
+      
+      var labels = Object.keys(statusData).map(function(key) {
+        return key.replace(/_/g, ' ').replace(/\b\w/g, function(l) { return l.toUpperCase(); });
+      });
+      var values = Object.values(statusData);
+      
+      new Chart(canvas.getContext('2d'), {
+        type: 'pie',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: ["#28a745", "#ffc107", "#dc3545"]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    } catch (e) {
+      console.error('Error creating transaction status chart:', e);
+    }
+  }
+  
+  function showSection(sectionName) {
+    document.querySelectorAll('.section').forEach(function(section) {
+      section.style.display = 'none';
+      section.classList.remove('active');
+    });
+    
+    var targetSection = document.getElementById(sectionName);
+    if (targetSection) {
+      targetSection.style.display = 'block';
+      targetSection.classList.add('active');
+    }
+    
+    document.querySelectorAll('.nav-btn').forEach(function(btn) {
+      btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    if (sectionName === 'overview') {
+      setTimeout(function() {
+        initializeCharts();
+      }, 100);
+    }
+  }
+
+  function showTransactionTab(tabName) {
+    document.querySelectorAll('.transaction-tab').forEach(function(tab) {
+      tab.style.display = 'none';
+    });
+    
+    var targetTab = document.getElementById(tabName + '-transactions');
+    if (targetTab) {
+      targetTab.style.display = 'block';
+    }
+    
+    document.querySelectorAll('.tab-btn').forEach(function(btn) {
+      btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+  }

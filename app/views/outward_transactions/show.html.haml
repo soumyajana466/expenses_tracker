@@ -1,0 +1,69 @@
+- content_for :title, "Outward Transaction Details"
+
+.transaction-details-container
+  .section-header
+    %h2 Outward Transaction Details
+    .section-actions
+      = link_to "← Back to Transactions", outward_transactions_path, class: "btn-secondary"
+      = link_to "Edit Transaction", edit_outward_transaction_path(@transaction), class: "btn-primary"
+
+  .transaction-info-grid
+    .info-card
+      %h3 Transaction Information
+      .info-details
+        %p
+          %strong Requested By:
+          = link_to @transaction.requested_by.name, user_path(@transaction.requested_by) if @transaction.requested_by
+        %p
+          %strong Amount:
+          = "₹#{number_with_delimiter(@transaction.amount)}"
+        %p
+          %strong Transaction Date:
+          = @transaction.transaction_date.strftime("%B %d, %Y")
+        %p
+          %strong Status:
+          %span.status{class: @transaction.status}= @transaction.status.humanize
+        - if @transaction.approved_by.present?
+          %p
+            %strong Approved By:
+            = link_to @transaction.approved_by.name, user_path(@transaction.approved_by)
+        - if @transaction.payment_mode.present?
+          %p
+            %strong Payment Mode:
+            = @transaction.payment_mode.humanize
+        - if @transaction.transaction_ref.present?
+          %p
+            %strong Reference:
+            = @transaction.transaction_ref
+        %p
+          %strong Created:
+          = @transaction.created_at.strftime("%B %d, %Y at %I:%M %p")
+
+    - if @transaction.expense.present?
+      .info-card
+        %h3 Associated Expense
+        .info-details
+          %p
+            %strong Description:
+            = @transaction.expense.description
+          %p
+            %strong Total Amount:
+            = "₹#{number_with_delimiter(@transaction.expense.total_amount)}"
+          %p
+            %strong Expense Status:
+            %span.status{class: @transaction.expense.status}= @transaction.expense.status.humanize
+          %p
+            %strong Requested By:
+            = @transaction.expense.requested_by.name if @transaction.expense.requested_by
+
+    - if @transaction.reason.present?
+      .info-card
+        %h3 Notes
+        .info-details
+          %p= @transaction.reason
+
+    .info-card
+      %h3 Actions
+      .action-buttons
+        = link_to "Edit Transaction", edit_outward_transaction_path(@transaction), class: "btn-primary"
+        = link_to "Delete Transaction", outward_transaction_path(@transaction), method: :delete, confirm: "Are you sure you want to delete this transaction?", class: "btn-danger"

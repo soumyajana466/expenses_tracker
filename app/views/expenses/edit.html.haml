@@ -1,0 +1,39 @@
+- content_for :title, "Edit Expense"
+
+.form-container
+  .form-header
+    %h2 Edit Expense
+    = link_to "← Back to Expenses", expenses_path, class: "btn-secondary"
+
+  = form_with model: @expense, local: true, class: "expense-form" do |f|
+    - if @expense.errors.any?
+      .error-messages
+        %h4= pluralize(@expense.errors.count, "error") + " prohibited this expense from being saved:"
+        %ul
+          - @expense.errors.full_messages.each do |message|
+            %li= message
+
+    .form-group
+      = f.label :description
+      = f.text_area :description, required: true, rows: 4
+
+    .form-group
+      = f.label :total_amount, "Total Amount (₹)"
+      = f.number_field :total_amount, step: 0.01, required: true
+
+    .form-group
+      = f.label :requested_by_id, "Requested By"
+      = f.select :requested_by_id, options_from_collection_for_select(@users, :id, :name, @expense.requested_by_id), { prompt: "Select User" }, { required: true }
+
+    .form-group
+      = f.label :status
+      = f.select :status, [['Pending', 'pending'], ['Approved', 'approved'], ['Rejected', 'rejected']], {}, { required: true }
+
+    - if @expense.status.in?(['approved', 'rejected'])
+      .form-group
+        = f.label :approved_by_id, "Approved/Rejected By"
+        = f.select :approved_by_id, options_from_collection_for_select(@users, :id, :name, @expense.approved_by_id), { prompt: "Select User" }, {}
+
+    .form-actions
+      = link_to "Cancel", expenses_path, class: "btn-secondary"
+      = f.submit "Update Expense", class: "btn-primary"

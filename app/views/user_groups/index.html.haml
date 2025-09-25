@@ -1,0 +1,48 @@
+- content_for :title, "Group Management"
+
+.groups-section
+  .section-header
+    %h2 Group Management
+    .section-actions
+      = link_to "Add Group", new_user_group_path, class: "btn-primary"
+  
+  .groups-grid
+    - @user_groups.each do |group|
+      .group-card
+        .group-header
+          .group-name= group.name
+          .group-frequency= group.default_frequency.humanize
+        .group-details
+          - if group.description.present?
+            %p
+              %strong Description:
+              = group.description
+          %p
+            %strong Members:
+            = group.users.count
+          %p
+            %strong Contribution Plans:
+            = group.contribution_plans.count
+          %p
+            %strong Created:
+            = group.created_at.strftime("%d %B %Y")
+        .group-members
+          - if group.users.any?
+            %h4 Members:
+            .member-list
+              - group.users.limit(3).each do |user|
+                %span.member-tag= user.name
+              - if group.users.count > 3
+                %span.member-count= "+#{group.users.count - 3} more"
+          - else
+            %p.no-members No members yet
+        .group-actions
+          = link_to "View", user_group_path(group), class: "action-btn view"
+          = link_to "Edit", edit_user_group_path(group), class: "action-btn edit"
+          = link_to "Delete", user_group_path(group), method: :delete, confirm: "Are you sure you want to delete this group?", class: "action-btn delete"
+  
+  - if @user_groups.empty?
+    .empty-state
+      %h3 No groups found
+      %p Get started by creating your first group.
+      = link_to "Add Group", new_user_group_path, class: "btn-primary"

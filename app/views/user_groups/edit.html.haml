@@ -1,0 +1,30 @@
+- content_for :title, "Edit Group"
+
+.form-container
+  .form-header
+    %h2 Edit Group
+    = link_to "← Back to Groups", user_groups_path, class: "btn-secondary"
+
+  = form_with model: @user_group, local: true, class: "group-form" do |f|
+    - if @user_group.errors.any?
+      .error-messages
+        %h4= pluralize(@user_group.errors.count, "error") + " prohibited this group from being saved:"
+        %ul
+          - @user_group.errors.full_messages.each do |message|
+            %li= message
+
+    .form-group
+      = f.label :name, "Group Name"
+      = f.text_field :name, required: true
+
+    .form-group
+      = f.label :description
+      = f.text_area :description, rows: 4
+
+    .form-group
+      = f.label :default_frequency, "Default Contribution Frequency"
+      = f.select :default_frequency, [['Weekly', 'weekly'], ['Monthly', 'monthly'], ['Quarterly', 'quarterly'], ['Yearly', 'yearly']], {}, { required: true }
+
+    .form-actions
+      = link_to "Cancel", user_groups_path, class: "btn-secondary"
+      = f.submit "Update Group", class: "btn-primary"

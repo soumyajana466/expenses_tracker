@@ -1,0 +1,43 @@
+- content_for :title, "User Management"
+
+.users-section
+  .section-header
+    %h2 User Management
+    .section-actions
+      = form_with url: users_path, method: :get, local: true, class: "filter-form" do |f|
+        = f.select :role, options_for_select([['All Roles', ''], ['Super Admin', 'super_admin'], ['Manager', 'manager'], ['Approver', 'approver'], ['Cashier', 'cashier'], ['Member', 'member']], params[:role]), {}, { onchange: "this.form.submit();" }
+        
+        = f.select :group_id, options_from_collection_for_select(@groups, :id, :name, params[:group_id]), { prompt: "All Groups" }, { onchange: "this.form.submit();" }
+      = link_to "Add User", new_user_path, class: "btn-primary"
+  
+  .users-grid
+    - @users.each do |user|
+      .user-card
+        .user-header
+          .user-name= user.name
+          .user-role{class: user.role}= user.role.humanize
+        .user-details
+          %p
+            %strong Email:
+            = user.email
+          - if user.group.present?
+            %p
+              %strong Group:
+              = user.group.name
+          - else
+            %p
+              %strong Group:
+              %em No Group
+          %p
+            %strong Contributions:
+            = user.contribution_plans.count
+        .user-actions
+          = link_to "View", user_path(user), class: "action-btn view"
+          = link_to "Edit", edit_user_path(user), class: "action-btn edit"
+          = link_to "Delete", user_path(user), method: :delete, confirm: "Are you sure you want to delete this user?", class: "action-btn delete"
+  
+  - if @users.empty?
+    .empty-state
+      %h3 No users found
+      %p Get started by creating your first user.
+      = link_to "Add User", new_user_path, class: "btn-primary"

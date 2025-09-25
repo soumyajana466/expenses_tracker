@@ -1,0 +1,75 @@
+- content_for :title, @user.name
+
+.user-details-container
+  .section-header
+    %h2= @user.name
+    .section-actions
+      = link_to "← Back to Users", users_path, class: "btn-secondary"
+      = link_to "Edit User", edit_user_path(@user), class: "btn-primary"
+
+  .user-info-grid
+    .info-card
+      %h3 Basic Information
+      .info-details
+        %p
+          %strong Name:
+          = @user.name
+        %p
+          %strong Email:
+          = @user.email
+        %p
+          %strong Role:
+          %span.role-badge{class: @user.role}= @user.role.humanize
+        - if @user.group.present?
+          %p
+            %strong Group:
+            = link_to @user.group.name, user_group_path(@user.group)
+        - else
+          %p
+            %strong Group:
+            %em No Group Assigned
+        %p
+          %strong Created:
+          = @user.created_at.strftime("%B %d, %Y")
+
+    .info-card
+      %h3= "Contribution Plans (#{@user.contribution_plans.count})"
+      - if @user.contribution_plans.any?
+        .contribution-list
+          - @user.contribution_plans.each do |plan|
+            .contribution-item
+              %span.contribution-amount= "₹#{number_with_delimiter(plan.amount)}"
+              %span.contribution-frequency= plan.frequency.humanize
+              - if plan.group.present?
+                %span.contribution-group= "(#{plan.group.name})"
+      - else
+        %p.empty-state No contribution plans yet.
+
+    .info-card
+      %h3 Recent Transactions
+      - recent_transactions = @user.inward_transactions.order(transaction_date: :desc).limit(5)
+      - if recent_transactions.any?
+        .transaction-list
+          - recent_transactions.each do |transaction|
+            .transaction-item
+              %span.transaction-amount= "+₹#{number_with_delimiter(transaction.amount)}"
+              %span.transaction-date= transaction.transaction_date.strftime("%d %b %Y")
+              - if transaction.description.present?
+                %span.transaction-desc= truncate(transaction.description, length: 30)
+        = link_to "View All Transactions", inward_transactions_path(user_id: @user.id), class: "btn-link"
+      - else
+        %p.empty-state No transactions yet.
+
+    .info-card
+      %h3 Expense Requests
+      - recent_expenses = @user.requested_expenses.order(created_at: :desc).limit(5)
+      - if recent_expenses.any?
+        .expense-list
+          - recent_expenses.each do |expense|
+            .expense-item
+              %span.expense-amount= "₹#{number_with_delimiter(expense.total_amount)}"
+              %span.expense-status{class: expense.status}= expense.status.humanize
+              %span.expense-desc= truncate(expense.description, length: 30)
+        = link_to "View All Expenses", expenses_path(user_id: @user.id), class: "btn-link"
+      - else
+        %p.empty-state No expense requests yet.
